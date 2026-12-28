@@ -2,6 +2,7 @@
 #include <vector>
 
 #include "base/error.hpp"
+#include "model/program/pf_checks.hpp"
 #include "sim/api/impl.hpp"
 #include "sim/geometry/faces_detail.hpp"
 
@@ -54,6 +55,14 @@ void Simulation::Impl::pf_check_declarations() const {
         if (oc != turbolbm::sim::geo::Condition::wall && oc != turbolbm::sim::geo::Condition::equilibrium)
             refuse("needs a Wall or an EquilibriumBoundary opposite the Outflow face (its outward populations reach that layer)");
     }
+}
+
+// The rules of the start, for the values that a run would have after set_parameter.
+void Simulation::Impl::pf_check_parameter(const std::string& name, const std::vector<double>& value) const {
+    turbolbm::model::ModelConfig cfg = build_config();
+    for (const auto& [set, v] : params) cfg.params[set] = turbolbm::model::ParamValue{v, false};
+    cfg.params[name] = turbolbm::model::ParamValue{value, false};
+    turbolbm::model::check_pf_model(cfg);
 }
 
 }
