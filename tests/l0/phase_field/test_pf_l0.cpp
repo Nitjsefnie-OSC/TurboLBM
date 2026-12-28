@@ -371,6 +371,32 @@ TEST_CASE("C++ front end: Options::phase_field selects phasefield.<lattice> with
     }
 }
 
+TEST_CASE("set_parameter refuses the phase-field values that the start refuses, before and after finalize, and keeps the old value") {
+    ol::Simulation sim(pf_options());
+    const auto set = [&](const char* name, std::vector<double> value) { return refusal([&] { sim.set_parameter(name, std::move(value)); }); };
+    for (const bool finalized : {false, true}) {
+        CAPTURE(finalized);
+        if (finalized) sim.finalize();
+        const std::vector<std::pair<const char*, std::vector<double>>> bad = {{"rho_light", {0.0}}, {"rho_heavy", {0.05}}, {"nu_light", {0.0}}, {"nu_heavy", {-0.1}}, {"nu_heavy", {std::nan("")}},
+                                                                              {"sigma", {-1e-3}},   {"xi", {0.0}},         {"mobility", {0.0}}, {"gravity", {0.0, 0.0, 1e-6}}};
+        for (const auto& [name, value] : bad) {
+            const std::string e = set(name, value);
+            CHECK_MESSAGE(e.find("PF-13") != std::string::npos, name << ": " << e);
+        }
+        CHECK(set("nu_heavy", {0.05}).empty());
+        CHECK(set("gravity", {0.0, -1e-6, 0.0}).empty());
+        CHECK(set("rho_heavy", {3.0}).empty());
+        CHECK(set("rho_light", {2.0}).empty());
+        CHECK(set("rho_heavy", {1.0}).find("PF-13") != std::string::npos);
+        CHECK(set("rho_light", {0.1}).empty());
+        const auto& kept = ol::SimulationTestAccess::impl(sim).params;
+        const auto at = std::find_if(kept.begin(), kept.end(), [](const auto& p) { return p.first == "rho_heavy"; });
+        REQUIRE(at != kept.end());
+        CHECK(at->second == std::vector<double>{3.0});
+    }
+    CHECK_NOTHROW(sim.run(2));
+}
+
 TEST_CASE("case file: [[simulation.modules]] kind = \"PhaseField\" takes the keys of lb.PhaseField; a key of another kind is refused") {
     const std::filesystem::path dir = std::filesystem::temp_directory_path() / "turbolbm_m91_case";
     std::filesystem::create_directories(dir);
