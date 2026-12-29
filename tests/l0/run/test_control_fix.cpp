@@ -24,7 +24,7 @@ void touch(const fs::path& p) { std::ofstream(p, std::ios::binary) << "stop\n"; 
 
 volatile int g_hook_calls = 0;
 void test_hook(int) { g_hook_calls = g_hook_calls + 1; }
-void own_handler(int) {}
+void own_handler(int sig) { std::signal(sig, &own_handler); }
 
 volatile int g_passed_on = 0;
 volatile int g_passed_signal = 0;
