@@ -274,6 +274,7 @@ struct Simulation::Impl {
     void check_output_fields() const;
     void fs_check_declarations() const;
     void pf_check_declarations() const;
+    void pf_check_parameter(const std::string& name, const std::vector<double>& value) const;
     void fs_fill_one(const FillDecl&, std::vector<float>& out) const;
     void fs_prepare_read(const std::string& field);
     void fs_add_modules(turbolbm::model::ModelConfig&) const;

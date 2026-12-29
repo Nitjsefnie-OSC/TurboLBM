@@ -265,6 +265,7 @@ void Simulation::Impl::set_parameter(std::string name, std::vector<double> value
     if (name == "cum_omega_bulk" && lower(opt.collision.kind) == "cumulant" && !(value.size() == 1 && std::isfinite(value[0]) && value[0] > 0.0 && value[0] < 2.0)) bad("CUM-4: the run parameter cum_omega_bulk must be one number with 0 < omega_2 < 2");
     if (name == "reg_sigma" && lower(opt.collision.kind) == "hrr" && !(value.size() == 1 && std::isfinite(value[0]) && value[0] > 0.0 && value[0] <= 1.0)) bad("REG-6: the run parameter reg_sigma must be one number with 0 < sigma <= 1");
     if (name == "init_repair") bad("FS-4: there is no parameter 'init_repair': version 1 has path A and the repair `demote` only");
+    if (pf_on()) pf_check_parameter(name, value);
     if (thermal_on() && (name == "alpha" || name == "tau")) {
         if (value.size() != 1 || !std::isfinite(value[0])) bad("IO-29: the run parameter " + name + " is one finite number");
         const double cs2 = turbolbm::lattice(dim == 2 ? "d2q5" : "d3q7").cs2;
